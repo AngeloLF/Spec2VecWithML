@@ -251,7 +251,7 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
 
             if savef.split("_")[1] not in ["FOPASS", "True"] and gold:
                 true_savef = savef.replace("SpectractorFile", "Spectractor")
-                chi2_score, min_chi2 = load_score(f"./results/analyse/chi2/{true_savef}/{Args.test}/remember_score_brut_norma_brut.txt")
+                chi2_score, min_chi2 = load_score(f"./results/analyse/chi2/{true_savef}/{Args.test}/remember_score_norma.txt")
                 current_gold_chi2 = max(min_chi2, gold_chi2)
 
                 new_x = list()
@@ -263,13 +263,13 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
 
                 for xi, yi, r, dr, n in zip(x, y, res, dres, nums_str_sort):
 
-                    if chi2_score[n] <= current_gold_chi2:
+                    if chi2_score[n] <= current_gold_chi2 and not np.isnan(r):
                         new_res.append(r)
                         new_dres.append(dr)
                         new_x.append(xi)
                         new_y.append(yi)
                         new_n.append(n)
-                    else:
+                    elif not np.isnan(r):
                         del_res.append(r)
 
                 # golden hist
@@ -278,12 +278,15 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
                 print(del_res)
                 print(current_gold_chi2)
 
-                rmin, rmax = min(np.nanmin(new_res), np.nanmin(del_res)), max(np.nanmax(new_res), np.nanmax(del_res))
+                if len(del_res) > 0:
+                    rmin, rmax = min(np.nanmin(new_res), np.nanmin(del_res)), max(np.nanmax(new_res), np.nanmax(del_res))
+                else:
+                    rmin, rmax = np.nanmin(new_res), np.nanmax(new_res)
 
                 plt.hist(del_res, bins=100, range=(rmin, rmax), edgecolor="k", histtype="step", label="Delete")
                 plt.hist(new_res, bins=100, range=(rmin, rmax), edgecolor="darkgreen", color="g", histtype="stepfilled", label="Final")
                 plt.yscale("log")
-                plt.xlabel("RMS")
+                plt.xlabel("Residus")
                 plt.ylabel(f"Keep [{len(new_res)}/{len(new_res)+len(del_res)}]")
                 plt.title(f"Golden process with gold_chi2 = {current_gold_chi2}")
                 plt.legend()
