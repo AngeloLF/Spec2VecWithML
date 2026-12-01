@@ -23,7 +23,6 @@ This repo containt also a folder **Spectractor**. It's a modified version of ori
 ## Using `making_batch.py` to create batch (at CCIN2P3 or local)
 
 Full pipeline, for create and train few models and compare to Spectractor.
-I make an exemple to train 4 models with the architecture SCaM on AuxTel simulations with 2 loss function ("chi2" and "MSE") and 2 learning rate (1e-4 and 1e-5).
 
 Option :
   * Add argv *local* to create a local batch
@@ -68,6 +67,7 @@ For training models :
 
 ```bash
 python jobAndBots/making_batch.py training model=SCaM loss=chi2,MSE train=16k lr=1e-4,1e-5 tel=auxtel e=500 seed=413
+python jobAndBots/making_batch.py training model=FOPASS loss=MSEn train=16k lr=1e-4,1e-5 tel=auxtel e=500 seed=413
 ```
 
 
@@ -92,9 +92,8 @@ For apply Spectractor, *test* and *tel* needed. *ncpu* can also be given, to cut
 
 ```bash
 python jobAndBots/making_batch.py apply model=SCaM loss=chi2,MSE train=16k lr=1e-4,1e-5 tel=auxtel test=x,ext,ot seed=413
-python jobAndBots/making_batch.py apply_spectractor test=x tel=auxtel ncpu=100 seed=413
-python jobAndBots/making_batch.py apply_spectractor test=ext tel=auxtel ncpu=100 seed=413
-python jobAndBots/making_batch.py apply_spectractor test=ot tel=auxtel ncpu=100 seed=413
+python jobAndBots/making_batch.py apply model=FOPASS loss=MSEn train=16k lr=1e-4,1e-5 tel=auxtel test=x,ext,ot seed=413
+python jobAndBots/making_batch.py apply_spectractor test=x,ext,ot tel=auxtel ncpu=100 seed=413
 ```
 
 
@@ -113,7 +112,7 @@ For analyse results :
 
 ```bash
 python jobAndBots/making_batch.py analyse model=SCaM loss=chi2,MSE lr=1e-4,1e-5 train=16k test=x,ext,ot tel=auxtel score=L1,chi2 seed=413
-python jobAndBots/making_batch.py analyse model=Spectractor loss=x lr=0e+0 train=x test=x,ext,ot tel=auxtel score=L1,chi2
+python jobAndBots/making_batch.py analyse model=Spectractor loss=x lr=0e+0 train=x test=x,ext,ot tel=auxtel score=L1,chi2 seed=413
 ```
 
 
@@ -143,8 +142,9 @@ For extract :
   * `seed` : seed
 
 ```bash
-python jobAndBots/making_batch.py extract_atmo model=SCaM loss=chi2,MSE lr=1e-4,1e-5 train=16k test=x,ext,ot tel=auxtel seed=413 ncpu=10
-python jobAndBots/making_batch.py extract_atmo model=Spectractor,spectractorfile,true loss=x lr=0e+00 train=x test=x tel=auxtel seed=413 ncpu=10
+python jobAndBots/making_batch.py extract_atmo model=SCaM loss=chi2,MSE lr=1e-4,1e-5 train=16k test=x,ext,ot tel=auxtel seed=413 ncpu=20
+python jobAndBots/making_batch.py extract_atmo model=FOPASS loss=MSEn lr=1e-4,1e-5 train=16k test=x,ext,ot tel=auxtel seed=413
+python jobAndBots/making_batch.py extract_atmo model=Spectractor,spectractorfile,true loss=x lr=0e+00 train=x test=x tel=auxtel seed=413 ncpu=20
 ```
 
 
@@ -158,7 +158,7 @@ For analyse:
   * `seed` : seed
 
 ```bash
-python jobAndBots/making_batch.py extract_atmo test=x tel=auxtel seed=413
+python jobAndBots/making_batch.py analyse_atmo test=x tel=auxtel seed=413
 ```
 
 

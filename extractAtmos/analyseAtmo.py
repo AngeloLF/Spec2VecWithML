@@ -77,6 +77,22 @@ def read_score(file):
 
     return num[argsort], val[argsort]
 
+def load_score(file):
+
+    with open(file, 'r') as f:
+        data = f.read().split("\n")
+
+    score = np.array([float(line.replace(" ", "").split(":")[1]) for line in data])
+
+    if "score" in file:
+        name = np.array([int(line.replace(" ", "").split(":")[0].split("_")[1].split(".")[0]) for line in data]).astype(str)
+    else:
+        name = np.array([int(line.replace(" ", "").split(":")[0]) for line in data]).astype(str)
+
+    score_dict = {n:s for n, s in zip(name, score)}
+
+    return score_dict, np.nanmin(score)
+
 
 
 
@@ -125,7 +141,7 @@ def search_missing_extraction(sysArgv, path="./results/output_simu", atmoParamFo
 
 
 
-def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos_params_fit", pathSave="./results/analyse/extratAtmos", colors=["r", "g", "b", "y", "m"]):
+def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos_params_fit", pathSave="./results/analyse/extratAtmos", colors=["r", "g", "b", "y", "m"], gold=False, gold_chi2=10):
 
     targets = ["vaod", "ozone", "pwv"]
     hp_labels = {
@@ -143,6 +159,7 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
     os.mkdir(f"{pathSave}/{Args.test}/graph")
     os.mkdir(f"{pathSave}/{Args.test}/remember")
     os.mkdir(f"{pathSave}/{Args.test}/cross_analyse")
+    if gold : os.mkdir(f"{pathSave}/{Args.test}/golden_process")
 
     os.mkdir(f"{pathSave}/{Args.test}/cross_analyse/classic linear")
     os.mkdir(f"{pathSave}/{Args.test}/cross_analyse/classic log")
@@ -230,11 +247,64 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
 
             res = full_data[savef][t][0][true_sort]-y
             dres = full_data[savef][t][1][true_sort]
-            res_PC = res / y * 100
-            dres_PC = dres / y * 100
             nums_str_sort = nums_str[true_sort]
 
-            bf_print(y)
+            if savef.split("_")[1] not in ["FOPASS", "True"] and gold:
+                true_savef = savef.replace("SpectractorFile", "Spectractor")
+                chi2_score, min_chi2 = load_score(f"./results/analyse/chi2/{true_savef}/{Args.test}/remember_score_brut_norma_brut.txt")
+                current_gold_chi2 = max(min_chi2, gold_chi2)
+
+                new_x = list()
+                new_y = list()
+                new_n = list()
+                new_res = list()
+                new_dres = list()
+                del_res = list()
+
+                for xi, yi, r, dr, n in zip(x, y, res, dres, nums_str_sort):
+
+                    if chi2_score[n] <= current_gold_chi2:
+                        new_res.append(r)
+                        new_dres.append(dr)
+                        new_x.append(xi)
+                        new_y.append(yi)
+                        new_n.append(n)
+                    else:
+                        del_res.append(r)
+
+                # golden hist
+
+                print(new_res)
+                print(del_res)
+                print(current_gold_chi2)
+
+                rmin, rmax = min(np.nanmin(new_res), np.nanmin(del_res)), max(np.nanmax(new_res), np.nanmax(del_res))
+
+                plt.hist(del_res, bins=100, range=(rmin, rmax), edgecolor="k", histtype="step", label="Delete")
+                plt.hist(new_res, bins=100, range=(rmin, rmax), edgecolor="darkgreen", color="g", histtype="stepfilled", label="Final")
+                plt.yscale("log")
+                plt.xlabel("RMS")
+                plt.ylabel(f"Keep [{len(new_res)}/{len(new_res)+len(del_res)}]")
+                plt.title(f"Golden process with gold_chi2 = {current_gold_chi2}")
+                plt.legend()
+                plt.savefig(f"{pathSave}/{Args.test}/golden_process/golden_process_{savef}.png")
+                plt.close()
+
+                res = np.array(new_res)
+                dres = np.array(new_dres)
+                nums_str_sort = np.array(new_n)
+
+
+            else:
+                new_y = np.copy(y)
+                new_x = np.copy(x)
+                chi2_score = None
+
+
+            res_PC = res / new_y * 100
+            dres_PC = dres / new_y * 100
+
+            bf_print(new_y)
             bf_print(res)
             bf_print(res_PC)
             
@@ -253,7 +323,7 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
             title = f"{savef} : {RMS}~{STD}"
             print(title)
             plt.figure(figsize=(16, 9))
-            plt.errorbar(x, res, yerr=dres, color="b", ls="", marker=".")
+            plt.errorbar(new_x, res, yerr=dres, color="b", ls="", marker=".")
             plt.plot()
             plt.xlabel(t)
             plt.ylabel("Residus")
@@ -265,7 +335,7 @@ def analyseExtraction(Args, path="./results/output_simu", atmoParamFolder="atmos
             # Residus en PC (i - predi) / i
             title = f"{savef} : {RMS_PC}~{STD_PC}"
             plt.figure(figsize=(16, 9))
-            plt.errorbar(x, res_PC, yerr=dres_PC, color="b", ls="", marker=".")
+            plt.errorbar(new_x, res_PC, yerr=dres_PC, color="b", ls="", marker=".")
             plt.plot()
             plt.xlabel(t)
             plt.ylabel("Residus (%)")
@@ -562,10 +632,16 @@ if __name__ == "__main__":
         os.mkdir(f"./results")
     if "analyse" not in os.listdir(f"./results"):
         os.mkdir(f"./results/analyse")
-    if "extractAtmos" not in os.listdir(f"./results/analyse"):
-        os.mkdir(pathSave)
 
-    analyseExtraction(Args, path, atmoParamFolder, pathSave)
+    for gold in [False, True]:
+
+        pathSave = "./results/analyse/extractAtmos"
+        if gold : pathSave += "_gold"
+
+        if pathSave.split("/")[-1] not in os.listdir(f"./results/analyse"):
+            os.mkdir(pathSave)
+
+        analyseExtraction(Args, path, atmoParamFolder, pathSave, gold=gold)
 
 
 

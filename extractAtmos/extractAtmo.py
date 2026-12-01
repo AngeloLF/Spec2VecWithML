@@ -123,7 +123,7 @@ def extractOne(Args, num_str, path="./results/output_simu", atmoParamFolder="atm
     
     elif f"images_{num_str}_spectrum.fits" in os.listdir(f"{path}/{Args.test}/spectrum_fits"):
 
-        c.fg(f"INFO [extractAtmo.py] : Begin Spectrum Minimisation for {Args.test}/{predFolder}/spectrum_{num_str}.npy ...")
+        c.fg(f"\nINFO [extractAtmo.py] : Begin Spectrum Minimisation for {Args.test}/{predFolder}/spectrum_{num_str}.npy ...")
 
         file_name = f"{path}/{Args.test}/spectrum_fits/images_{num_str}_spectrum.fits"
         spec = Spectrum(file_name, fast_load=True)
